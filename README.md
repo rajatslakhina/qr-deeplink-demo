@@ -10,6 +10,29 @@ app version and whether it was a first launch.
 
 ## Diagrams
 
+### At a glance
+
+```
+QR scan (iPhone Camera) ─► https://<domain>/qr/<id>
+   │
+   ├─ app installed ─► Universal Link opens the app with the URL
+   │                    ─► app fetches /api/links/<id>, posts "open"
+   │
+   ├─ not installed, App Clip card ─► App Clip runs (nothing installed yet)
+   │     ─► fetches /api/links/<id>, shows the data
+   │     ─► saves payload + new install_id in the App Group, posts "clip_open"
+   │     └─ "Get the full app" (SKOverlay) ─► App Store ─► install
+   │          └─ first launch: app reads the App Group
+   │             ─► posts "install" with the same install_id
+   │             ─► dashboard: this exact App Clip session led to this exact install
+   │
+   └─ not installed, no App Clip (card dismissed, or another scanner app)
+         ─► landing page /qr/<id> logs "scan" ─► "Open in app" copies a qrdemo-v1 token
+         └─ qrdemo:// fails ─► App Store ─► install
+              └─ first launch: app reads the token (Allow Paste, or the Paste button)
+                 ─► posts "install", clears the clipboard
+```
+
 ### Every path from a scan to the app
 
 ```mermaid
