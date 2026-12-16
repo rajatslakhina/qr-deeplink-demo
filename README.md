@@ -8,6 +8,89 @@ carries `src` (source), `cmp` (campaign), `med` (medium), `ref` (referrer), `ts`
 camera, photo, link, or first launch after install. It also shows the time, device, OS,
 app version and whether it was a first launch.
 
+## Diagrams
+
+### Every path from a scan to the app
+
+```mermaid
+flowchart TD
+    scan["User scans the QR code"] --> scanner{"Scanned with?"}
+    scanner -->|"In-app scanner"| inapp["App reads the code directly"]
+    scanner -->|"iPhone Camera"| installed{"App installed?"}
+    installed -->|"Yes"| ulink["Universal Link or qrdemo:// opens the app"]
+    installed -->|"No"| clipcard{"App Clip card shown?"}
+    clipcard -->|"Yes"| clip["App Clip runs: shows the data, saves it plus install_id in the App Group, sends clip_open"]
+    clip --> store["User installs the full app (SKOverlay to App Store)"]
+    store --> group["First launch reads the App Group, sends install with the same install_id"]
+    clipcard -->|"No, or dismissed"| landing["Landing page /qr/id logs scan"]
+    landing --> tap["User taps Open in app: page copies a qrdemo-v1 token"]
+    tap --> appstore["App Store, then install"]
+    appstore --> clipboard["First launch reads the clipboard token, or the Paste button if refused"]
+    clipboard --> installevent["App sends install, clears the clipboard"]
+    inapp --> open["App sends open"]
+    ulink --> open
+    group --> done["QR data in the app"]
+    installevent --> done
+    open --> done
+```
+
+### App Clip install, step by step
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant C as iPhone Camera
+    participant AC as App Clip
+    participant G as App Group (shared storage)
+    participant S as Link server
+    participant W as Webhook subscribers
+    participant A as Full app
+
+    U->>C: Scan QR (https://domain/qr/poster-042)
+    C->>AC: Open App Clip with the invocation URL
+    AC->>S: GET /api/links/poster-042
+    S-->>AC: src, cmp, med, ref, city
+    AC->>G: Save payload + new install_id
+    AC->>S: POST /api/events clip_open (install_id)
+    S->>W: Signed webhook (X-QRDemo-Signature)
+    AC->>U: Show data + "Get the full app"
+    U->>A: Install from App Store, open
+    A->>G: Read payload + install_id
+    A->>S: POST /api/events install (same install_id)
+    S->>W: Signed webhook
+    Note over S: Dashboard: installs_from_clip +1 (exact match, no fingerprinting)
+```
+
+### System parts
+
+```mermaid
+flowchart LR
+    subgraph Phone
+        AC["App Clip<br/>AppClip/"]
+        APP["Full app<br/>Sources/"]
+        GRP[("App Group<br/>HandoffStore")]
+        CB[("Clipboard<br/>qrdemo-v1 token")]
+        AC -- "payload + install_id" --> GRP
+        GRP -- "first launch" --> APP
+        CB -- "fallback" --> APP
+    end
+    subgraph Server["Scripts/server.py"]
+        LINKS["/api/links/id<br/>Server/links.json"]
+        EVENTS["POST /api/events"]
+        DB[("events.db<br/>SQLite")]
+        DASH["/dashboard<br/>localhost only"]
+        PAGE["/qr/id<br/>landing page"]
+        EVENTS --> DB --> DASH
+    end
+    HOOKS["Webhook subscribers<br/>HMAC signed"]
+    AC --> LINKS
+    APP --> LINKS
+    AC --> EVENTS
+    APP --> EVENTS
+    PAGE -- "copies token" --> CB
+    EVENTS --> HOOKS
+```
+
 ## How the install handoff works
 
 iOS drops a link's data when the user goes through the App Store. There's no website
