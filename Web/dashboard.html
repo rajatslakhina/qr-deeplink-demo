@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR Demo dashboard</title>
+<style>
+  body { font: 15px -apple-system, system-ui, sans-serif; margin: 0; padding: 24px; background: #f2f2f7; color: #1c1c1e; }
+  h1 { font-size: 24px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 28px 0 8px; }
+  p.note { color: #6e6e73; margin: 0 0 16px; }
+  table { border-collapse: collapse; width: 100%; background: #fff; border-radius: 10px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid #e5e5ea; font-variant-numeric: tabular-nums; }
+  th { background: #fafafa; font-weight: 600; color: #3a3a3c; }
+  td.num, th.num { text-align: right; }
+  code { font-size: 12px; color: #6e6e73; }
+</style>
+</head>
+<body>
+<h1>QR Demo dashboard</h1>
+<p class="note">Refreshes every 5 seconds. "Installs from App Clip" counts installs whose ID first appeared in the App Clip: exact matches.</p>
+<h2>Per link</h2>
+<table>
+  <thead><tr><th>Link</th><th class="num">Scans</th><th class="num">App Clip opens</th><th class="num">Installs</th>
+    <th class="num">Installs from App Clip</th><th class="num">App opens</th><th class="num">Sign-ups</th></tr></thead>
+  <tbody id="links"></tbody>
+</table>
+<h2>Latest events</h2>
+<table>
+  <thead><tr><th>Time</th><th>Event</th><th>Link</th><th>Install ID</th><th>Details</th></tr></thead>
+  <tbody id="recent"></tbody>
+</table>
+<script>
+  function cell(row, text, cls) {
+    const td = document.createElement("td");
+    td.textContent = text;
+    if (cls) td.className = cls;
+    row.append(td);
+  }
+  async function refresh() {
+    const data = await (await fetch("/api/stats", { cache: "no-store" })).json();
+    const links = document.getElementById("links");
+    links.replaceChildren(...data.links.map(l => {
+      const tr = document.createElement("tr");
+      cell(tr, l.link_id);
+      for (const k of ["scan", "clip_open", "install", "installs_from_clip", "open", "signup"]) cell(tr, l[k] ?? 0, "num");
+      return tr;
+    }));
+    const recent = document.getElementById("recent");
+    recent.replaceChildren(...data.recent.map(e => {
+      const tr = document.createElement("tr");
+      cell(tr, new Date(e.ts * 1000).toLocaleString());
+      cell(tr, e.type);
+      cell(tr, e.link_id ?? "");
+      cell(tr, e.install_id ? e.install_id.slice(0, 8) : "");
+      cell(tr, Object.entries(e.props).map(([k, v]) => `${k}=${v}`).join("  "));
+      return tr;
+    }));
+  }
+  refresh();
+  setInterval(refresh, 5000);
+</script>
+</body>
+</html>

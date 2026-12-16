@@ -1,0 +1,35 @@
+# Full build with the App Clip, App Group and Universal Links. Needs a paid Apple team.
+#   xcodegen generate --spec project-appclip.yml
+# project.yml alone stays buildable with a free Personal Team (no App Clip).
+include: [project.yml]
+
+targets:
+  QRDeepLinkDemo:
+    dependencies:
+      - target: QRDeepLinkDemoClip
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: Sources/App/QRDeepLinkDemo.entitlements
+
+  QRDeepLinkDemoClip:
+    type: application.on-demand-install-capable
+    platform: iOS
+    sources: [AppClip, Sources/Model, Sources/Shared]
+    info:
+      path: AppClip/Info.plist
+      properties:
+        CFBundleDisplayName: QR Demo
+        UILaunchScreen: {}
+        NSAppClip:
+          NSAppClipRequestEphemeralUserNotification: false
+          NSAppClipRequestLocationConfirmation: false
+        NSLocalNetworkUsageDescription: Looks up short QR links on the demo server on your Wi-Fi.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        QRLinkHosts: $(QR_LINK_HOSTS)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rajatslakhina.QRDeepLinkDemo.Clip
+        TARGETED_DEVICE_FAMILY: "1"
+        QR_LINK_HOSTS: go.example.com
+        CODE_SIGN_ENTITLEMENTS: AppClip/QRDemoClip.entitlements

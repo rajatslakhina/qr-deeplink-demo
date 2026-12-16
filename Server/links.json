@@ -1,0 +1,18 @@
+{
+  "poster-042": {
+    "src": "poster",
+    "cmp": "launch-demo",
+    "med": "print",
+    "ref": "store-042",
+    "ts": "1796860800",
+    "city": "Gurugram"
+  },
+  "flyer-mall-7": {
+    "src": "flyer",
+    "cmp": "winter-sale",
+    "med": "print",
+    "ref": "mall-7",
+    "ts": "1796860800",
+    "city": "Delhi"
+  }
+}

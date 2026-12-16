@@ -1,0 +1,15 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["TEAMID.com.rajatslakhina.QRDeepLinkDemo"],
+        "components": [
+          { "/": "/qr/*", "comment": "Short QR links open the app when it is installed." }
+        ]
+      }
+    ]
+  },
+  "appclips": {
+    "apps": ["TEAMID.com.rajatslakhina.QRDeepLinkDemo.Clip"]
+  }
+}

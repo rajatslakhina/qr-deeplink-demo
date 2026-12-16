@@ -1,0 +1,64 @@
+name: QRDeepLinkDemo
+options:
+  bundleIdPrefix: com.rajatslakhina
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+    GENERATE_INFOPLIST_FILE: YES
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+targets:
+  QRDeepLinkDemo:
+    type: application
+    platform: iOS
+    sources: [Sources]
+    info:
+      path: Sources/App/Info.plist
+      properties:
+        CFBundleDisplayName: QR Demo
+        UILaunchScreen: {}
+        NSCameraUsageDescription: The camera scans QR codes that open this app.
+        # Short links on the demo server (a Mac on the same Wi-Fi) are fetched over plain http.
+        NSLocalNetworkUsageDescription: Looks up short QR links on the demo server on your Wi-Fi.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        # Hosts whose /qr/<id> short links the app resolves (space separated).
+        QRLinkHosts: $(QR_LINK_HOSTS)
+        CFBundleURLTypes:
+          - CFBundleURLName: com.rajatslakhina.QRDeepLinkDemo
+            CFBundleURLSchemes: [qrdemo]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rajatslakhina.QRDeepLinkDemo
+        TARGETED_DEVICE_FAMILY: "1"
+        # The Universal Links domain. Keep it in step with the entitlements file.
+        QR_LINK_HOSTS: go.example.com
+        # Universal Links, App Group and the App Clip need a paid Apple team:
+        # build with project-appclip.yml instead (see README).
+
+  QRDeepLinkDemoTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: QRDeepLinkDemo
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  QRDeepLinkDemo:
+    build:
+      targets:
+        QRDeepLinkDemo: all
+        QRDeepLinkDemoTests: [test]
+    test:
+      targets: [QRDeepLinkDemoTests]

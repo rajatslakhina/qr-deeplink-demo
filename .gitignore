@@ -1,0 +1,5 @@
+*.xcodeproj/
+build/
+qr-codes/
+Server/events.db
+__pycache__/
